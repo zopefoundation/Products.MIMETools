@@ -102,14 +102,17 @@ class MimeTest(unittest.TestCase):
 
         part3 = parts[2]
         self.assertFalse(part3.is_multipart())
-        self.assertEqual(part3['Content-Type'],
-                         'text/css; charset="iso8859-1"')
+        # Python 3.15+ normalizes `iso8859-1` to `iso-8859-1` and thus
+        # uses quoted-printable instead of base64:
+        self.assertIn(
+            (part3['Content-Type'], part3['Content-Transfer-Encoding']),
+            (('text/css; charset="iso8859-1"', 'base64'),
+             ('text/css; charset="iso-8859-1"', 'quoted-printable')))
         self.assertEqual(part3['MIME-Version'], '1.0')
-        self.assertEqual(part3['Content-Transfer-Encoding'], 'base64')
         self.assertEqual(part3['Content-ID'], '<CID>')
         self.assertEqual(part3['Content-Disposition'],
                          'attachment;\n filename="my.css"')
-        self.assertEqual(self._decode64(part3.get_payload()),
+        self.assertEqual(part3.get_payload(decode=True),
                          b'All bells and whistles')
 
     def test_other(self):
